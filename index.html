@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sürpriz Kutular · Kutunu Seç, Hediyeni Kap!</title>
+  <meta name="description" content="13 kutu, 10 hediye, 3 bonus. Hediyeleri gir, kutunu seç, teklifleri değerlendir, en büyük hediyeyi kazan!">
+  <meta name="theme-color" content="#140826">
+  <meta property="og:title" content="Sürpriz Kutular">
+  <meta property="og:description" content="13 kutu, 10 hediye, 3 bonus. Şansına güveniyor musun?">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Sürpriz Kutular ana sayfa">
+      <span class="brand-mark" aria-hidden="true">🎁</span>
+      <span class="brand-text">Sürpriz <em>Kutular</em></span>
+    </a>
+    <div class="topbar-actions">
+      <button id="btn-setup" class="icon-btn" type="button" aria-label="Hediyeleri ve bonusları düzenle">⚙️</button>
+      <button id="btn-help" class="icon-btn" type="button" aria-label="Nasıl oynanır?">?</button>
+      <button id="btn-sound" class="icon-btn" type="button" aria-pressed="true" aria-label="Sesi kapat">🔊</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="board board-low" aria-labelledby="board-low-title">
+      <h2 id="board-low-title" class="board-title">Hediyeler</h2>
+      <ul id="board-low" class="board-list"></ul>
+    </aside>
+
+    <section class="stage" aria-labelledby="status-title">
+      <div class="status-card">
+        <p id="status-eyebrow" class="eyebrow"></p>
+        <h1 id="status-title" class="status-title" aria-live="polite"></h1>
+        <p id="status-text" class="status-text"></p>
+        <div class="status-meta">
+          <div id="bonus-tray" class="bonus-tray" aria-label="Bonuslar"></div>
+          <div id="offer-history" class="offer-history" aria-label="Reddedilen teklifler"></div>
+        </div>
+      </div>
+
+      <div id="grid" class="grid" role="group" aria-label="Kutular"></div>
+
+      <div id="pedestal" class="pedestal" hidden>
+        <div id="pedestal-box" class="pedestal-box"></div>
+        <p class="pedestal-label">Senin kutun</p>
+        <button id="btn-action" class="btn btn-primary pedestal-action" type="button" hidden></button>
+      </div>
+    </section>
+
+    <aside class="board board-high" aria-labelledby="board-high-title">
+      <h2 id="board-high-title" class="board-title">Büyük Ödüller</h2>
+      <ul id="board-high" class="board-list"></ul>
+    </aside>
+  </main>
+
+  <footer class="footer">Sürpriz Kutular · eğlence amaçlı bir şans oyunu</footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <section id="intro" class="intro" aria-labelledby="intro-title">
+    <div class="intro-card">
+      <div class="intro-boxes" aria-hidden="true">
+        <div class="box intro-box" style="--box-color:#ff4f8b"><span class="box-lid"><span class="box-bow"></span></span><span class="box-body"><span class="box-tag">?</span></span></div>
+        <div class="box intro-box intro-box-main" style="--box-color:#7b5cff"><span class="box-lid"><span class="box-bow"></span></span><span class="box-body"><span class="box-tag">?</span></span></div>
+        <div class="box intro-box" style="--box-color:#14b8a6"><span class="box-lid"><span class="box-bow"></span></span><span class="box-body"><span class="box-tag">?</span></span></div>
+      </div>
+      <h2 id="intro-title" class="intro-title">Sürpriz <em>Kutular</em></h2>
+      <p class="intro-lead">13 kutu · 10 hediye · 3 bonus. Şansına güveniyor musun?</p>
+      <ol class="rules">
+        <li><strong>Hediyeleri gir.</strong> Oyun başlamadan 10 hediyeyi ve 3 bonusu yaz; hepsi kutulara rastgele dağıtılır.</li>
+        <li><strong>Kutunu seç.</strong> İçindeki hediye oyunun sonunda senin olabilir.</li>
+        <li><strong>Diğer kutuları aç.</strong> Her turun sonunda Kutu Ustası sana bir hediye çeki teklif eder.</li>
+        <li><strong>Kabul et ya da devam et.</strong> Rastgele yerlerdeki 3 bonus kutusu ekstra ödül, teklif artışı ya da dürbün getirebilir.</li>
+        <li><strong>Son karar.</strong> Kutunu tut ya da son kalan kutuyla değiştir!</li>
+      </ol>
+      <button id="btn-start" class="btn btn-primary btn-lg" type="button">Oyuna Başla</button>
+    </div>
+  </section>
+
+  <dialog id="offer-dialog" class="modal" aria-labelledby="offer-title">
+    <div class="modal-card">
+      <div class="modal-icon ring" aria-hidden="true">📞</div>
+      <p class="eyebrow">Kutu Ustası arıyor…</p>
+      <h2 id="offer-title" class="modal-title">Sana bir teklifim var!</h2>
+      <div class="voucher">
+        <span class="voucher-label">Hediye Çeki</span>
+        <strong id="offer-amount" class="voucher-amount"></strong>
+        <span id="offer-boost" class="voucher-boost" hidden>📈 Bonus sayesinde +%50</span>
+      </div>
+      <p id="offer-hint" class="modal-hint"></p>
+      <div class="modal-actions">
+        <button id="btn-accept" class="btn btn-accept" type="button">Kabul Et</button>
+        <button id="btn-reject" class="btn btn-reject" type="button">Reddet, Devam!</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="final-dialog" class="modal" aria-labelledby="final-title">
+    <div class="modal-card">
+      <div class="modal-icon" aria-hidden="true">🤔</div>
+      <p class="eyebrow">Son karar</p>
+      <h2 id="final-title" class="modal-title">İki kutu kaldı!</h2>
+      <p id="final-text" class="modal-hint"></p>
+      <div id="final-gifts" class="final-gifts"></div>
+      <div class="modal-actions">
+        <button id="btn-keep" class="btn btn-accept" type="button">Kutumu Tut</button>
+        <button id="btn-swap" class="btn btn-reject" type="button">Değiştir!</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="end-dialog" class="modal" aria-labelledby="end-title">
+    <div class="modal-card">
+      <div id="end-emoji" class="modal-icon end-emoji" aria-hidden="true">🎉</div>
+      <p class="eyebrow">Kazandığın</p>
+      <h2 id="end-title" class="modal-title"></h2>
+      <div id="end-prize" class="end-prize"></div>
+      <p id="end-bonuses" class="end-bonuses" hidden></p>
+      <p id="end-text" class="modal-hint"></p>
+      <div class="modal-actions">
+        <button id="btn-again" class="btn btn-primary" type="button">Tekrar Oyna</button>
+        <button id="btn-view" class="btn btn-ghost" type="button">Kutulara Bak</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="setup-dialog" class="modal modal-wide" aria-labelledby="setup-title">
+    <form id="setup-form" class="modal-card setup-card" novalidate>
+      <p class="eyebrow">Hazırlık</p>
+      <h2 id="setup-title" class="modal-title">Hediyeleri ve bonusları gir</h2>
+      <p class="modal-hint">Oyun başlayınca 10 hediye ve 3 bonus kutulara rastgele dağıtılır. Değerler Kutu Ustası’nın tekliflerini hesaplamak için kullanılır.</p>
+      <div class="setup-columns">
+        <fieldset class="setup-group">
+          <legend>🎁 Hediyeler <span>(10)</span></legend>
+          <div class="setup-head setup-head-gift" aria-hidden="true"><span>#</span><span>Emoji</span><span>Hediye</span><span>Değer (₺)</span></div>
+          <div id="setup-gifts" class="setup-rows"></div>
+        </fieldset>
+        <fieldset class="setup-group">
+          <legend>⭐ Bonuslar <span>(3)</span></legend>
+          <div class="setup-head setup-head-bonus" aria-hidden="true"><span>#</span><span>Emoji</span><span>Bonus</span><span>Etkisi</span></div>
+          <div id="setup-bonuses" class="setup-rows"></div>
+          <ul class="setup-note">
+            <li><strong>Ekstra ödül:</strong> Açan oyuncu bu bonusu kazanır.</li>
+            <li><strong>Teklif +%50:</strong> Kutu Ustası’nın sıradaki teklifi yükselir.</li>
+            <li><strong>Dürbün:</strong> Kapalı bir kutunun içi görünür.</li>
+          </ul>
+        </fieldset>
+      </div>
+      <p id="setup-error" class="setup-error" role="alert"></p>
+      <div class="setup-actions">
+        <button id="btn-defaults" class="btn btn-ghost" type="button">Varsayılanlar</button>
+        <button id="btn-setup-cancel" class="btn btn-ghost" type="button">Vazgeç</button>
+        <button id="btn-setup-save" class="btn btn-primary" type="submit">Kaydet ve Başlat</button>
+      </div>
+    </form>
+  </dialog>
+
+  <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+</body>
+</html>
