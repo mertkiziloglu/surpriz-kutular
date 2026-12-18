@@ -1,45 +1,39 @@
-// Üstteki durum kartı: tur bilgisi, bonus rozetleri ve reddedilen teklifler.
+// Oyun alanının başlığı ile yan paneldeki bonus ve teklif listeleri.
 import { PHASE, quotaLeft, totalRounds } from './game.js';
 import { describeResult } from './results.js';
 import { element, formatMoney, byId } from './format.js';
 
 const ACTION_LABELS = {
-  [PHASE.OFFER]: 'Teklifi Gör',
-  [PHASE.FINAL]: 'Son Kararı Ver',
-  [PHASE.END]: 'Tekrar Oyna',
+  [PHASE.OFFER]: 'Teklifi gör',
+  [PHASE.FINAL]: 'Son kararı ver',
+  [PHASE.END]: 'Tekrar oyna',
 };
 
 function openStatus(state) {
-  const left = quotaLeft(state);
-  const boostNote = state.boost > 1 ? ' 📈 Sıradaki teklif bonuslu!' : '';
+  const boostNote = state.boost > 1 ? ' Sıradaki teklif bonuslu.' : '';
   return {
-    eyebrow: `Tur ${state.round + 1} / ${totalRounds()}`,
-    title: `${left} kutu daha aç`,
-    text: `Bonus kutuları bu sayıya dahil değil.${boostNote}`,
+    title: `${quotaLeft(state)} kutu daha aç`,
+    text: `Tur ${state.round + 1} / ${totalRounds()}. Bonus kutuları bu sayıya dahil değil.${boostNote}`,
   };
 }
 
 const STATUS_BUILDERS = {
   [PHASE.PICK]: (state) => ({
-    eyebrow: 'Başlangıç',
     title: 'Kutunu seç',
-    text: `${state.boxes.length} kutudan birini kendine ayır. İçindeki hediye oyunun sonunda senin olabilir.`,
+    text: `${state.boxes.length} kutudan biri senin olsun. İçindeki hediye oyunun sonunda seni bekliyor.`,
   }),
   [PHASE.OPEN]: openStatus,
   [PHASE.OFFER]: () => ({
-    eyebrow: 'Telefon çalıyor',
-    title: 'Kutu Ustası arıyor…',
-    text: 'Teklifi dinle, sonra kararını ver.',
+    title: 'Telefon çalıyor',
+    text: 'Kutu Ustası bir teklifle arıyor. Dinle, sonra kararını ver.',
   }),
   [PHASE.FINAL]: () => ({
-    eyebrow: 'Son karar',
     title: 'İki kutu kaldı',
     text: 'Kutunu tut ya da son kalan kutuyla değiştir.',
   }),
   [PHASE.END]: (state) => ({
-    eyebrow: 'Oyun bitti',
     title: describeResult(state.result).title,
-    text: 'Tüm kutuların içi göründü. Bir tur daha?',
+    text: state.revealAll ? 'Tüm kutuların içi göründü. Bir tur daha?' : 'Açılmayan kutular sürpriz olarak kaldı. Bir tur daha?',
   }),
 };
 
@@ -49,31 +43,29 @@ function bonusState(state, bonus) {
   return state.phase === PHASE.END ? 'missed' : 'hidden';
 }
 
-function bonusChip(state, bonus) {
+function bonusItem(state, bonus) {
   const status = bonusState(state, bonus);
   const labels = {
-    hidden: '❔ Gizli bonus',
+    hidden: 'Gizli bonus',
     found: `${bonus.emoji} ${bonus.name}`,
-    missed: `${bonus.emoji} ${bonus.name} · kaçtı`,
+    missed: 'Kaçan bonus',
   };
-  return element('span', `bonus-chip is-${status}`, labels[status]);
+  return element('li', `bonus-item is-${status}`, labels[status]);
 }
 
-function renderMeta(state) {
-  const chips = state.catalog.bonuses.map((bonus) => bonusChip(state, bonus));
-  byId('bonus-tray').replaceChildren(...chips);
-  const offers = state.offers.map((amount) => element('span', 'offer-chip', formatMoney(amount)));
-  byId('offer-history').replaceChildren(...offers);
+function renderSideLists(state) {
+  byId('bonus-list').replaceChildren(...state.catalog.bonuses.map((bonus) => bonusItem(state, bonus)));
+  const offers = state.offers.map((amount) => element('li', 'offer-item', formatMoney(amount)));
+  byId('offer-list').replaceChildren(...offers);
 }
 
 export function renderStatus(state) {
   const status = STATUS_BUILDERS[state.phase](state);
-  byId('status-eyebrow').textContent = status.eyebrow;
   byId('status-title').textContent = status.title;
   byId('status-text').textContent = status.text;
   const action = byId('btn-action');
   const label = ACTION_LABELS[state.phase];
   action.hidden = !label;
   action.textContent = label ?? '';
-  renderMeta(state);
+  renderSideLists(state);
 }

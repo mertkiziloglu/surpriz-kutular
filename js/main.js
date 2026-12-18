@@ -12,11 +12,19 @@ import {
   rejectOffer,
   keepOwnBox,
   swapBox,
+  revealEverything,
 } from './game.js';
-import { loadSettings, saveSettings, defaultSettings, findSetupError, prepareCatalog } from './settings.js';
+import {
+  loadSettings,
+  saveSettings,
+  defaultSettings,
+  findSetupError,
+  prepareCatalog,
+  hasSavedSettings,
+} from './settings.js';
 import { fillSetupForm, readSetupForm, showSetupError } from './setup-form.js';
-import { buildBoard, renderBoard } from './board.js';
 import { buildGrid, renderGrid } from './grid.js';
+import { renderLedger } from './ledger.js';
 import { renderStatus } from './status.js';
 import { openModal, showOffer, showFinal, showEnd, closeModal, closeAllModals } from './dialogs.js';
 import { showRevealToast } from './toast.js';
@@ -32,15 +40,21 @@ const END_MS = 900;
 let settings = loadSettings();
 let state = createGame(prepareCatalog(settings));
 let busy = false;
-let configured = false;
 
 const wait = (ms) => new Promise((resolve) => {
   setTimeout(resolve, ms);
 });
 
+// Bekleme sırasında yeni oyun başladıysa eski oyunun adımları iptal edilir.
+async function waitSameGame(ms) {
+  const game = state;
+  await wait(ms);
+  return game === state;
+}
+
 function render() {
   renderGrid(state);
-  renderBoard(state);
+  renderLedger(state);
   renderStatus(state);
 }
 
@@ -48,7 +62,6 @@ function startNewGame() {
   state = createGame(prepareCatalog(settings));
   busy = false;
   closeAllModals();
-  buildBoard(state.catalog.gifts);
   buildGrid(state);
   render();
 }
@@ -64,7 +77,7 @@ function playRevealSound(box) {
 
 async function presentOffer() {
   sounds.ring();
-  await wait(RING_MS);
+  if (!(await waitSameGame(RING_MS))) return;
   if (state.phase === PHASE.OFFER) showOffer(state);
 }
 
@@ -74,7 +87,7 @@ async function revealBox(box) {
   playRevealSound(box);
   render();
   showRevealToast(state, box);
-  await wait(REVEAL_MS);
+  if (!(await waitSameGame(REVEAL_MS))) return;
   busy = false;
   if (state.phase === PHASE.OFFER) await presentOffer();
 }
@@ -100,8 +113,7 @@ async function endGame() {
   render();
   sounds.win();
   launchConfetti();
-  await wait(END_MS);
-  showEnd(state);
+  if (await waitSameGame(END_MS)) showEnd(state);
 }
 
 function onAccept() {
@@ -116,14 +128,19 @@ async function onReject() {
   sounds.click();
   render();
   if (state.phase !== PHASE.FINAL) return;
-  await wait(FINAL_MS);
-  showFinal(state);
+  if (await waitSameGame(FINAL_MS)) showFinal(state);
 }
 
 function settleFinal(decide) {
   closeModal('final-dialog');
   decide(state);
   endGame();
+}
+
+function onRevealAll() {
+  closeModal('end-dialog');
+  revealEverything(state);
+  render();
 }
 
 const PHASE_ACTIONS = {
@@ -148,36 +165,23 @@ function onSetupSubmit(event) {
   showSetupError(error);
   if (error) return;
   settings = draft;
-  configured = true;
   saveSettings(settings);
   startNewGame();
   sounds.click();
 }
 
-function onStart() {
-  byId('intro').classList.add('is-hidden');
-  sounds.click();
-  if (!configured) openSetup();
-}
-
-function onHelp() {
-  byId('btn-start').textContent = 'Oyuna Dön';
-  byId('intro').classList.remove('is-hidden');
-}
-
 function onSoundToggle(event) {
   const on = toggleSound();
   const button = event.currentTarget;
-  button.textContent = on ? '🔊' : '🔇';
+  button.textContent = on ? 'Ses açık' : 'Ses kapalı';
   button.setAttribute('aria-pressed', String(on));
-  button.setAttribute('aria-label', on ? 'Sesi kapat' : 'Sesi aç');
 }
 
 function bindEvents() {
   const handlers = {
-    'btn-start': onStart,
-    'btn-help': onHelp,
     'btn-setup': openSetup,
+    'btn-help': () => openModal('help-dialog'),
+    'btn-help-close': () => closeModal('help-dialog'),
     'btn-sound': onSoundToggle,
     'btn-action': onAction,
     'btn-accept': onAccept,
@@ -185,7 +189,7 @@ function bindEvents() {
     'btn-keep': () => settleFinal(keepOwnBox),
     'btn-swap': () => settleFinal(swapBox),
     'btn-again': startNewGame,
-    'btn-view': () => closeModal('end-dialog'),
+    'btn-reveal': onRevealAll,
     'btn-defaults': () => fillSetupForm(defaultSettings()),
     'btn-setup-cancel': () => closeModal('setup-dialog'),
   };
@@ -199,3 +203,5 @@ function bindEvents() {
 
 bindEvents();
 startNewGame();
+// İlk ziyarette hediyeler oyun başlamadan girilsin diye liste açılır.
+if (!hasSavedSettings()) openSetup();

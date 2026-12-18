@@ -1,25 +1,28 @@
 // Oyun sonu özeti: kazanılan ödül ve kararın değerlendirmesi.
 import { formatMoney } from './format.js';
 
+const TITLES = {
+  deal: { win: 'Harika bir pazarlık!', lose: 'Anlaşma yapıldı' },
+  box: { win: 'Büyük hediye senin!', lose: 'Hediyen seni bekliyor' },
+};
+
 const giftText = (gift) => `${gift.emoji} ${gift.name} (${formatMoney(gift.value)})`;
+const titleFor = (type, won) => TITLES[type][won ? 'win' : 'lose'];
 
 function describeDeal({ amount, gift }) {
   const won = amount >= gift.value;
-  const verdict = won ? 'Teklifi kabul etmek kazandırdı!' : 'Biraz daha cesur olabilirdin!';
+  const advice = won ? 'Teklifi kabul etmek kazandırdı.' : 'Biraz daha cesur olabilirdin.';
   return {
-    emoji: won ? '🤝' : '😅',
-    title: won ? 'Harika bir anlaşma!' : 'Anlaşma yapıldı!',
-    prize: { emoji: '🎫', name: 'Hediye Çeki', value: amount },
-    verdict: `Kutunda ${giftText(gift)} vardı. ${verdict}`,
+    title: titleFor('deal', won),
+    prize: { emoji: '🎫', name: 'Hediye çeki', value: amount },
+    verdict: `Kutunda ${giftText(gift)} vardı. ${advice}`,
   };
 }
 
 function describeBox({ gift, otherGift, swapped }) {
-  const won = gift.value >= otherGift.value;
   const choice = swapped ? 'Kutunu değiştirdin.' : 'Kutuna sadık kaldın.';
   return {
-    emoji: won ? '🏆' : '🎁',
-    title: won ? 'Büyük hediye senin!' : 'Hediyen seni bekliyor!',
+    title: titleFor('box', gift.value >= otherGift.value),
     prize: gift,
     verdict: `${choice} Diğer kutuda ${giftText(otherGift)} vardı.`,
   };

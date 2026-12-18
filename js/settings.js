@@ -43,6 +43,14 @@ export function findSetupError(settings) {
   return '';
 }
 
+export function hasSavedSettings() {
+  try {
+    return localStorage.getItem(STORAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function loadSettings() {
   try {
     const data = JSON.parse(localStorage.getItem(STORAGE_KEY));

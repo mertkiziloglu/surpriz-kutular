@@ -1,5 +1,5 @@
 // Oyun sonu konfeti efekti (canvas).
-const COLORS = ['#ffd36e', '#ff4f8b', '#7b5cff', '#14b8a6', '#ff9a1f', '#ffffff'];
+const COLORS = ['#ff5b3a', '#ffc233', '#ff8fb4', '#2fd39a', '#4fb3ff', '#a98bff', '#fbf7ef'];
 const DURATION_MS = 3800;
 const GRAVITY = 0.12;
 let frameId = 0;

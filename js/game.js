@@ -35,9 +35,11 @@ export function createGame(catalog) {
     boost: 1,
     offers: [],
     prizes: [],
+    openLog: [],
     currentOffer: null,
     lastPeek: null,
     result: null,
+    revealAll: false,
   };
 }
 
@@ -82,18 +84,20 @@ export function remainingGifts(state) {
     .map((box) => box.content.gift);
 }
 
+// Teklifi iki anlamlı basamağa yuvarlar (7 → 7, 1219 → 1200, 25400 → 25000).
 function roundOffer(amount) {
-  const step = amount < 1000 ? 10 : 50;
-  return Math.max(step, Math.round(amount / step) * step);
+  const digits = String(Math.round(amount)).length;
+  const step = 10 ** Math.max(0, digits - 2);
+  return Math.max(1, Math.round(amount / step) * step);
 }
 
 export function computeOffer(state) {
   const values = remainingGifts(state).map((gift) => gift.value);
+  const best = Math.max(...values);
   const average = values.reduce((sum, value) => sum + value, 0) / values.length;
   const raw = average * OFFER_FACTORS[state.round] * state.boost;
   return {
-    amount: roundOffer(Math.min(raw, Math.max(...values))),
-    average: roundOffer(average),
+    amount: Math.min(roundOffer(Math.min(raw, best)), best),
     boostPercent: Math.round((state.boost - 1) * 100),
   };
 }
@@ -128,6 +132,7 @@ function countGiftOpen(state) {
 // Bonus kutuları turun açma hakkından düşmez.
 export function openBox(state, box) {
   box.opened = true;
+  state.openLog.push(box.id);
   state.lastPeek = null;
   if (isGiftBox(box)) {
     countGiftOpen(state);
@@ -169,20 +174,21 @@ export function rejectOffer(state) {
   enterFinal(state);
 }
 
-function settleFinal(state, kept, given) {
-  state.result = {
-    type: 'box',
-    gift: kept.content.gift,
-    otherGift: given.content.gift,
-    swapped: kept !== playerBox(state),
-  };
+// Son kutu finalde açılır; seçilmeyen diğer kutular sürpriz olarak kapalı kalır.
+function settleFinal(state, swapped) {
+  const own = playerBox(state);
+  const other = lastOtherBox(state);
+  const [kept, given] = swapped ? [other, own] : [own, other];
+  other.opened = true;
+  state.openLog.push(other.id);
+  state.result = { type: 'box', gift: kept.content.gift, otherGift: given.content.gift, swapped };
   state.phase = PHASE.END;
 }
 
-export function keepOwnBox(state) {
-  settleFinal(state, playerBox(state), lastOtherBox(state));
-}
+export const keepOwnBox = (state) => settleFinal(state, false);
+export const swapBox = (state) => settleFinal(state, true);
 
-export function swapBox(state) {
-  settleFinal(state, lastOtherBox(state), playerBox(state));
+// Oyun bitince isteğe bağlı olarak tüm kutuların içi gösterilir.
+export function revealEverything(state) {
+  state.revealAll = true;
 }

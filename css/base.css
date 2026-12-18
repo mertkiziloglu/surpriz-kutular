@@ -1,0 +1,246 @@
+/* Sürpriz Kutular · temel tokenlar, sayfa düzeni ve düğmeler */
+
+:root {
+  --bg: #14205c;
+  --on-bg: #f6f4ff;
+  --on-bg-soft: #b9c1ea;
+  --paper: #fbf7ef;
+  --ink: #141a3f;
+  --ink-soft: #4b5078;
+  --tomato: #ff5b3a;
+  --sun: #ffc233;
+  --pink: #ff8fb4;
+  --mint: #2fd39a;
+  --sky: #4fb3ff;
+  --lilac: #a98bff;
+  --font: 'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-sm: 0.875rem;
+  --fs-body: 1rem;
+  --fs-head: 1.5rem;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--on-bg);
+  background: var(--bg);
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Üst şerit: büyük yazı markası ve tek satırlık araçlar */
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 22px 32px 18px;
+}
+
+.wordmark {
+  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--on-bg);
+  text-decoration: none;
+}
+
+.wordmark span {
+  color: var(--sun);
+}
+
+.tools {
+  display: flex;
+  gap: 2px;
+}
+
+.tool {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--on-bg-soft);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+
+.tool:hover {
+  color: var(--on-bg);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.tool:focus-visible {
+  outline: 2px solid var(--sun);
+  outline-offset: 2px;
+}
+
+/* Oyun masası: solda kutular, sağda fiş */
+
+.table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 48px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 10px 32px 40px;
+  align-items: start;
+}
+
+.play {
+  min-width: 0;
+}
+
+.status {
+  margin-bottom: 30px;
+}
+
+.status-title {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+
+.status-text {
+  max-width: 54ch;
+  margin-top: 12px;
+  color: var(--on-bg-soft);
+}
+
+.footer {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 32px 32px;
+  font-size: var(--fs-sm);
+  color: var(--on-bg-soft);
+}
+
+/* Düğmeler */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 14px;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms var(--ease), background-color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 3px;
+}
+
+.btn-primary {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.btn-accept {
+  color: var(--ink);
+  background: var(--mint);
+}
+
+.btn-reject {
+  color: var(--ink);
+  background: var(--tomato);
+}
+
+.btn-quiet {
+  color: var(--ink);
+  background: transparent;
+  box-shadow: inset 0 0 0 2px rgb(20 26 63 / 0.18);
+}
+
+.btn-quiet:hover {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+@media (max-width: 960px) {
+  .table {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+    padding: 4px 20px 32px;
+  }
+
+  .masthead {
+    padding: 18px 20px 14px;
+  }
+
+  .footer {
+    padding: 0 20px 28px;
+  }
+}
+
+@media (max-width: 600px) {
+  .masthead {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .tools {
+    width: 100%;
+    margin-left: -12px;
+  }
+
+  .status {
+    margin-bottom: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
