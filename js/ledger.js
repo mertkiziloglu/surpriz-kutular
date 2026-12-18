@@ -1,5 +1,5 @@
 // Yan paneldeki "Çıkanlar" fişi: yalnızca açılan ya da dürbünle görülen kutular listelenir.
-import { PHASE, closedOtherBoxes, findBox, isGiftBox, playerBox } from './game.js';
+import { PHASE, closedBoxes, findBox, isGiftBox, prizeBox } from './game.js';
 import { element, formatMoney, byId } from './format.js';
 
 function ledgerLine({ label, item, value, tone }) {
@@ -22,22 +22,22 @@ function peekLine(box) {
   return ledgerLine({ label: `#${box.id}`, item: box.content.gift, value: 'dürbün', tone: 'peek' });
 }
 
-function ownLines(state) {
-  if (state.phase !== PHASE.END) return [];
-  const own = playerBox(state);
-  const { gift } = own.content;
-  return [ledgerLine({ label: `#${own.id}`, item: gift, value: formatMoney(gift.value), tone: 'own' })];
+function prizeLines(state) {
+  const prize = prizeBox(state);
+  if (!prize) return [];
+  const { gift } = prize.content;
+  return [ledgerLine({ label: `#${prize.id}`, item: gift, value: formatMoney(gift.value), tone: 'own' })];
 }
 
 function footText(state) {
-  if (state.phase === PHASE.END) return 'Oyun bitti. Son satır ilk seçtiğin kutu.';
-  const closed = state.phase === PHASE.PICK ? state.boxes.length : closedOtherBoxes(state).length;
-  return `${closed} kutu hâlâ kapalı.`;
+  if (state.prizeBoxId) return 'Oyun bitti. Son satır sona kalan kutun.';
+  if (state.phase === PHASE.END) return 'Oyun bitti.';
+  return `${closedBoxes(state).length} kutu hâlâ kapalı.`;
 }
 
 export function renderLedger(state) {
   const opened = state.openLog.map((id) => openedLine(findBox(state, id)));
   const peeked = state.boxes.filter((box) => box.peeked && !box.opened).map(peekLine);
-  byId('ledger').replaceChildren(...opened, ...peeked, ...ownLines(state));
+  byId('ledger').replaceChildren(...opened, ...peeked, ...prizeLines(state));
   byId('ledger-foot').textContent = footText(state);
 }

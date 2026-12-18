@@ -1,11 +1,11 @@
 // Oyun kuralları: DOM'a dokunmayan saf durum mantığı.
+// Oyuncu baştan kutu seçmez; kutular açıldıkça sona kalan hediye kutusu onun olur.
 import { ROUND_QUOTAS, OFFER_FACTORS, BOOST_STEP } from './config.js';
 
 export const PHASE = Object.freeze({
-  PICK: 'pick',
   OPEN: 'open',
   OFFER: 'offer',
-  FINAL: 'final',
+  LAST: 'last',
   END: 'end',
 });
 
@@ -18,18 +18,20 @@ export function shuffle(items) {
   return copy;
 }
 
-function createBox(id) {
-  return { id, content: null, opened: false, peeked: false, missed: false };
+const asGift = (gift) => ({ kind: 'gift', gift });
+const asBonus = (bonus) => ({ kind: 'bonus', bonus });
+
+function createBox(content, index) {
+  return { id: index + 1, content, opened: false, peeked: false, missed: false };
 }
 
-// catalog: settings.prepareCatalog() çıktısı ({ gifts, bonuses }).
+// catalog: settings.prepareCatalog() çıktısı. Hediyeler ve bonuslar kutulara rastgele dağıtılır.
 export function createGame(catalog) {
-  const total = catalog.gifts.length + catalog.bonuses.length;
+  const contents = shuffle([...catalog.gifts.map(asGift), ...catalog.bonuses.map(asBonus)]);
   return {
     catalog,
-    boxes: Array.from({ length: total }, (_, index) => createBox(index + 1)),
-    phase: PHASE.PICK,
-    playerBoxId: null,
+    boxes: contents.map(createBox),
+    phase: PHASE.OPEN,
     round: 0,
     openedInRound: 0,
     boost: 1,
@@ -38,51 +40,36 @@ export function createGame(catalog) {
     openLog: [],
     currentOffer: null,
     lastPeek: null,
+    prizeBoxId: null,
     result: null,
     revealAll: false,
   };
 }
 
-const asGift = (gift) => ({ kind: 'gift', gift });
-const asBonus = (bonus) => ({ kind: 'bonus', bonus });
-
-export const isGiftBox = (box) => box.content?.kind === 'gift';
+export const isGiftBox = (box) => box.content.kind === 'gift';
 export const isBigGift = (gift) => gift.big;
 export const contentItem = (content) => content.gift ?? content.bonus;
-export const isPlayerBox = (state, box) => box.id === state.playerBoxId;
 export const findBox = (state, boxId) => state.boxes.find((box) => box.id === boxId);
-export const playerBox = (state) => findBox(state, state.playerBoxId);
+export const prizeBox = (state) => findBox(state, state.prizeBoxId);
 export const totalRounds = () => ROUND_QUOTAS.length;
+export const isLastRound = (state) => state.round === ROUND_QUOTAS.length - 1;
 export const quotaLeft = (state) => ROUND_QUOTAS[state.round] - state.openedInRound;
 
-// Oyuncunun kutusu her zaman bir hediye içerir; bonuslar diğer kutulara rastgele saklanır.
-export function pickBox(state, box) {
-  const { gifts, bonuses } = state.catalog;
-  const [playerGift, ...otherGifts] = shuffle(gifts);
-  const others = shuffle([...otherGifts.map(asGift), ...bonuses.map(asBonus)]);
-  state.boxes.forEach((item) => {
-    item.content = item === box ? asGift(playerGift) : others.pop();
-  });
-  state.playerBoxId = box.id;
-  state.phase = PHASE.OPEN;
+export function closedBoxes(state) {
+  return state.boxes.filter((box) => !box.opened);
 }
-
-export function closedOtherBoxes(state) {
-  return state.boxes.filter((box) => !box.opened && !isPlayerBox(state, box));
-}
-
-export const lastOtherBox = (state) => closedOtherBoxes(state)[0];
 
 export function canOpen(state, box) {
-  if (state.phase !== PHASE.OPEN) return false;
-  return !box.opened && !isPlayerBox(state, box);
+  return state.phase === PHASE.OPEN && !box.opened;
 }
 
 export function remainingGifts(state) {
-  return state.boxes
-    .filter((box) => isGiftBox(box) && !box.opened)
+  return closedBoxes(state)
+    .filter(isGiftBox)
     .map((box) => box.content.gift);
 }
+
+const average = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 // Teklifi iki anlamlı basamağa yuvarlar (7 → 7, 1219 → 1200, 25400 → 25000).
 function roundOffer(amount) {
@@ -94,8 +81,7 @@ function roundOffer(amount) {
 export function computeOffer(state) {
   const values = remainingGifts(state).map((gift) => gift.value);
   const best = Math.max(...values);
-  const average = values.reduce((sum, value) => sum + value, 0) / values.length;
-  const raw = average * OFFER_FACTORS[state.round] * state.boost;
+  const raw = average(values) * OFFER_FACTORS[state.round] * state.boost;
   return {
     amount: Math.min(roundOffer(Math.min(raw, best)), best),
     boostPercent: Math.round((state.boost - 1) * 100),
@@ -103,7 +89,7 @@ export function computeOffer(state) {
 }
 
 function peekRandomBox(state) {
-  const candidates = closedOtherBoxes(state).filter((box) => isGiftBox(box) && !box.peeked);
+  const candidates = closedBoxes(state).filter((box) => isGiftBox(box) && !box.peeked);
   const [target] = shuffle(candidates);
   if (target) target.peeked = true;
   return target ?? null;
@@ -121,9 +107,14 @@ const BONUS_EFFECTS = {
   },
 };
 
+// Son turda teklif gelmez: tur bitince kalan son hediye kutusu oyuncunun olur.
 function countGiftOpen(state) {
   state.openedInRound += 1;
   if (quotaLeft(state) > 0) return;
+  if (isLastRound(state)) {
+    state.phase = PHASE.LAST;
+    return;
+  }
   state.currentOffer = computeOffer(state);
   state.boost = 1;
   state.phase = PHASE.OFFER;
@@ -143,23 +134,9 @@ export function openBox(state, box) {
 }
 
 export function acceptOffer(state) {
-  state.result = {
-    type: 'deal',
-    amount: state.currentOffer.amount,
-    gift: playerBox(state).content.gift,
-  };
+  const values = remainingGifts(state).map((gift) => gift.value);
+  state.result = { type: 'deal', amount: state.currentOffer.amount, average: average(values) };
   state.phase = PHASE.END;
-}
-
-// Açılmadan kalan bonus kutuları finalden önce "kaçırıldı" olarak açılır.
-function enterFinal(state) {
-  closedOtherBoxes(state)
-    .filter((box) => !isGiftBox(box))
-    .forEach((box) => {
-      box.opened = true;
-      box.missed = true;
-    });
-  state.phase = PHASE.FINAL;
 }
 
 export function rejectOffer(state) {
@@ -167,26 +144,24 @@ export function rejectOffer(state) {
   state.currentOffer = null;
   state.round += 1;
   state.openedInRound = 0;
-  if (state.round < totalRounds()) {
-    state.phase = PHASE.OPEN;
-    return;
-  }
-  enterFinal(state);
+  state.phase = PHASE.OPEN;
 }
 
-// Son kutu finalde açılır; seçilmeyen diğer kutular sürpriz olarak kapalı kalır.
-function settleFinal(state, swapped) {
-  const own = playerBox(state);
-  const other = lastOtherBox(state);
-  const [kept, given] = swapped ? [other, own] : [own, other];
-  other.opened = true;
-  state.openLog.push(other.id);
-  state.result = { type: 'box', gift: kept.content.gift, otherGift: given.content.gift, swapped };
+function markMissed(box) {
+  box.opened = true;
+  box.missed = true;
+}
+
+// Açılmadan kalan bonuslar kaçar; sona kalan hediye kutusu açılır ve oyuncunun olur.
+export function claimLastBox(state) {
+  const closed = closedBoxes(state);
+  closed.filter((box) => !isGiftBox(box)).forEach(markMissed);
+  const prize = closed.find(isGiftBox);
+  prize.opened = true;
+  state.prizeBoxId = prize.id;
+  state.result = { type: 'box', gift: prize.content.gift, bestOffer: Math.max(0, ...state.offers) };
   state.phase = PHASE.END;
 }
-
-export const keepOwnBox = (state) => settleFinal(state, false);
-export const swapBox = (state) => settleFinal(state, true);
 
 // Oyun bitince isteğe bağlı olarak tüm kutuların içi gösterilir.
 export function revealEverything(state) {

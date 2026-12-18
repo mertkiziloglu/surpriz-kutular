@@ -9,22 +9,24 @@ const TITLES = {
 const giftText = (gift) => `${gift.emoji} ${gift.name} (${formatMoney(gift.value)})`;
 const titleFor = (type, won) => TITLES[type][won ? 'win' : 'lose'];
 
-function describeDeal({ amount, gift }) {
-  const won = amount >= gift.value;
-  const advice = won ? 'Teklifi kabul etmek kazandırdı.' : 'Biraz daha cesur olabilirdin.';
+function describeDeal({ amount, average }) {
+  const won = amount >= average;
+  const side = won ? 'üstündeydi' : 'altındaydı';
   return {
     title: titleFor('deal', won),
     prize: { emoji: '🎫', name: 'Hediye çeki', value: amount },
-    verdict: `Kutunda ${giftText(gift)} vardı. ${advice}`,
+    verdict: `Teklif, kapalı kutulardaki hediyelerin ortalamasının (${formatMoney(Math.round(average))}) ${side}.`,
   };
 }
 
-function describeBox({ gift, otherGift, swapped }) {
-  const choice = swapped ? 'Kutunu değiştirdin.' : 'Kutuna sadık kaldın.';
+function describeBox({ gift, bestOffer }) {
+  const note = gift.value >= bestOffer
+    ? 'Teklifleri reddetmek kazandırdı.'
+    : `Reddettiğin en yüksek teklif ${formatMoney(bestOffer)} idi.`;
   return {
-    title: titleFor('box', gift.value >= otherGift.value),
+    title: titleFor('box', gift.big),
     prize: gift,
-    verdict: `${choice} Diğer kutuda ${giftText(otherGift)} vardı.`,
+    verdict: `Sona kalan kutudan ${giftText(gift)} çıktı. ${note}`,
   };
 }
 

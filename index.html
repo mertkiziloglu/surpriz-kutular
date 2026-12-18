@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Sürpriz Kutular · Kutunu seç, hediyeni kap</title>
-  <meta name="description" content="13 kutu, 10 hediye, 3 bonus. Hediyeleri gir, kutunu seç, teklifleri tart. Neyin nerede olduğunu yalnızca açılan kutular söyler.">
+  <title>Sürpriz Kutular · Sona kalan kutu senin</title>
+  <meta name="description" content="13 kutu, 10 hediye, 3 bonus. Kutuları aç, teklifleri tart; sona kalan kutu senin. Neyin nerede olduğunu yalnızca açılan kutular söyler.">
   <meta name="theme-color" content="#14205c">
   <meta property="og:title" content="Sürpriz Kutular">
   <meta property="og:description" content="13 kutu, 10 hediye, 3 bonus. Şansına güveniyor musun?">
@@ -93,16 +93,6 @@
     </div>
   </dialog>
 
-  <dialog id="final-dialog" class="modal" aria-labelledby="final-title">
-    <h2 id="final-title" class="modal-title">Son karar</h2>
-    <p class="modal-text">Biri senin, biri masada. Kutunu tutacak mısın, değiştirecek misin?</p>
-    <div id="final-boxes" class="final-boxes"></div>
-    <div class="modal-actions">
-      <button id="btn-keep" class="btn btn-accept" type="button">Kutumu tut</button>
-      <button id="btn-swap" class="btn btn-reject" type="button">Değiştir</button>
-    </div>
-  </dialog>
-
   <dialog id="end-dialog" class="modal" aria-labelledby="end-title">
     <h2 id="end-title" class="modal-title"></h2>
     <div id="end-prize" class="end-prize"></div>
@@ -117,11 +107,10 @@
   <dialog id="help-dialog" class="modal" aria-labelledby="help-title">
     <h2 id="help-title" class="modal-title">Nasıl oynanır</h2>
     <ol class="steps">
-      <li><strong>Hediyeleri gir.</strong> Hediye listesine 10 hediye ve 3 bonus yaz. Oyun başlayınca hepsi kutulara rastgele dağıtılır.</li>
-      <li><strong>Kutunu seç.</strong> 13 kutudan birini kendine ayır. İçinde her zaman bir hediye vardır.</li>
+      <li><strong>Hediyeleri gir.</strong> Hediye listesine 10 hediye ve 3 bonus yaz. Oyun başlayınca hepsi 13 kutuya rastgele dağıtılır.</li>
       <li><strong>Kutuları aç.</strong> Her turda söylenen sayıda kutu aç. Ne çıktığını yalnızca açtığın kutular gösterir.</li>
-      <li><strong>Teklifi tart.</strong> Tur bitince Kutu Ustası bir hediye çeki önerir. Kabul edersen oyun biter.</li>
-      <li><strong>Son karar.</strong> İki kutu kalınca kutunu tut ya da son kutuyla değiştir.</li>
+      <li><strong>Teklifi tart.</strong> İlk üç turun sonunda Kutu Ustası bir hediye çeki önerir. Kabul edersen oyun biter.</li>
+      <li><strong>Sona kalan senin.</strong> Son turda açmadığın son hediye kutusu senin olur.</li>
     </ol>
     <p class="modal-text">Bonus kutuları rastgele yerlerde: ekstra ödül, teklif artışı ya da bir kutunun içini gösteren dürbün çıkabilir.</p>
     <div class="modal-actions single">

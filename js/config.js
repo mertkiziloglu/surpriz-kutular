@@ -34,11 +34,12 @@ export const DEFAULT_GIFT_EMOJI = '🎁';
 export const DEFAULT_BONUS_EMOJI = '⭐';
 
 // Her turda açılacak hediye kutusu sayısı. Bonus kutuları bu sayıya dahil değil.
-// Toplam, hediye sayısının 2 eksiği olmalı: sonunda senin kutun ve tek bir kutu kalır.
-export const ROUND_QUOTAS = [3, 2, 2, 1];
+// Toplam, hediye sayısının 1 eksiği olmalı: sona kalan tek hediye kutusu oyuncunun olur.
+export const ROUND_QUOTAS = [3, 3, 2, 1];
 
-// Teklif = kalan hediyelerin ortalama değeri × turun katsayısı.
-export const OFFER_FACTORS = [0.3, 0.45, 0.65, 0.85];
+// Teklif = kapalı kutulardaki hediyelerin ortalama değeri × turun katsayısı.
+// Son turdan sonra teklif gelmez, bu yüzden tur sayısından bir eksik katsayı vardır.
+export const OFFER_FACTORS = [0.35, 0.55, 0.8];
 
 // "Teklif +%50" bonusunun her biri teklifi bu kadar artırır.
 export const BOOST_STEP = 0.5;

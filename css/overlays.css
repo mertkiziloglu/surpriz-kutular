@@ -170,37 +170,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Son karar */
-
-.final-boxes {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(10px, 3vw, 20px);
-  margin-top: 26px;
-}
-
-.final-choice {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  margin: 0;
-}
-
-.final-choice .box {
-  width: clamp(84px, 26vw, 112px);
-  cursor: default;
-}
-
-.final-caption {
-  font-size: var(--fs-sm);
-}
-
-.final-or {
-  font-weight: 800;
-  color: var(--ink-soft);
-}
-
 /* Oyun sonu */
 
 .end-prize {

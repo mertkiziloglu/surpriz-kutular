@@ -2,7 +2,6 @@
 import {
   PHASE,
   createGame,
-  pickBox,
   openBox,
   canOpen,
   findBox,
@@ -10,8 +9,7 @@ import {
   isBigGift,
   acceptOffer,
   rejectOffer,
-  keepOwnBox,
-  swapBox,
+  claimLastBox,
   revealEverything,
 } from './game.js';
 import {
@@ -26,7 +24,7 @@ import { fillSetupForm, readSetupForm, showSetupError } from './setup-form.js';
 import { buildGrid, renderGrid } from './grid.js';
 import { renderLedger } from './ledger.js';
 import { renderStatus } from './status.js';
-import { openModal, showOffer, showFinal, showEnd, closeModal, closeAllModals } from './dialogs.js';
+import { openModal, showOffer, showEnd, closeModal, closeAllModals } from './dialogs.js';
 import { showRevealToast } from './toast.js';
 import { sounds, toggleSound } from './sound.js';
 import { launchConfetti } from './confetti.js';
@@ -34,7 +32,7 @@ import { byId } from './format.js';
 
 const REVEAL_MS = 1500;
 const RING_MS = 1100;
-const FINAL_MS = 700;
+const LAST_MS = 900;
 const END_MS = 900;
 
 let settings = loadSettings();
@@ -75,11 +73,31 @@ function playRevealSound(box) {
   play();
 }
 
+async function endGame() {
+  render();
+  sounds.win();
+  launchConfetti();
+  if (await waitSameGame(END_MS)) showEnd(state);
+}
+
 async function presentOffer() {
   sounds.ring();
   if (!(await waitSameGame(RING_MS))) return;
   if (state.phase === PHASE.OFFER) showOffer(state);
 }
+
+// Son tur bitince kısa bir duraklamadan sonra sona kalan kutu açılır.
+async function revealLastBox() {
+  render();
+  if (!(await waitSameGame(LAST_MS))) return;
+  claimLastBox(state);
+  endGame();
+}
+
+const AFTER_REVEAL = {
+  [PHASE.OFFER]: presentOffer,
+  [PHASE.LAST]: revealLastBox,
+};
 
 async function revealBox(box) {
   busy = true;
@@ -89,31 +107,14 @@ async function revealBox(box) {
   showRevealToast(state, box);
   if (!(await waitSameGame(REVEAL_MS))) return;
   busy = false;
-  if (state.phase === PHASE.OFFER) await presentOffer();
-}
-
-function choosePlayerBox(box) {
-  pickBox(state, box);
-  sounds.click();
-  render();
+  await AFTER_REVEAL[state.phase]?.();
 }
 
 function onBoxClick(event) {
   const button = event.target.closest('.box');
   if (!button || busy) return;
   const box = findBox(state, Number(button.dataset.id));
-  if (state.phase === PHASE.PICK) {
-    choosePlayerBox(box);
-    return;
-  }
   if (canOpen(state, box)) revealBox(box);
-}
-
-async function endGame() {
-  render();
-  sounds.win();
-  launchConfetti();
-  if (await waitSameGame(END_MS)) showEnd(state);
 }
 
 function onAccept() {
@@ -122,19 +123,11 @@ function onAccept() {
   endGame();
 }
 
-async function onReject() {
+function onReject() {
   closeModal('offer-dialog');
   rejectOffer(state);
   sounds.click();
   render();
-  if (state.phase !== PHASE.FINAL) return;
-  if (await waitSameGame(FINAL_MS)) showFinal(state);
-}
-
-function settleFinal(decide) {
-  closeModal('final-dialog');
-  decide(state);
-  endGame();
 }
 
 function onRevealAll() {
@@ -145,7 +138,6 @@ function onRevealAll() {
 
 const PHASE_ACTIONS = {
   [PHASE.OFFER]: () => showOffer(state),
-  [PHASE.FINAL]: () => showFinal(state),
   [PHASE.END]: () => startNewGame(),
 };
 
@@ -186,8 +178,6 @@ function bindEvents() {
     'btn-action': onAction,
     'btn-accept': onAccept,
     'btn-reject': onReject,
-    'btn-keep': () => settleFinal(keepOwnBox),
-    'btn-swap': () => settleFinal(swapBox),
     'btn-again': startNewGame,
     'btn-reveal': onRevealAll,
     'btn-defaults': () => fillSetupForm(defaultSettings()),
@@ -196,9 +186,7 @@ function bindEvents() {
   Object.entries(handlers).forEach(([id, handler]) => byId(id).addEventListener('click', handler));
   byId('grid').addEventListener('click', onBoxClick);
   byId('setup-form').addEventListener('submit', onSetupSubmit);
-  ['offer-dialog', 'final-dialog'].forEach((id) => {
-    byId(id).addEventListener('cancel', (event) => event.preventDefault());
-  });
+  byId('offer-dialog').addEventListener('cancel', (event) => event.preventDefault());
 }
 
 bindEvents();

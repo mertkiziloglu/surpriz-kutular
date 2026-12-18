@@ -1,7 +1,7 @@
 /* Kutular: düz renk blokları, ton-üstü-ton desenler, kurdele ve fiyonk */
 
 .grid {
-  --cols: 4;
+  --cols: 5;
   --gap: clamp(16px, 2.6vw, 34px);
   display: flex;
   flex-wrap: wrap;
@@ -10,16 +10,8 @@
   padding-top: 18px;
 }
 
-.grid.is-picking {
-  --cols: 5;
-}
-
 .grid > .box {
   flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
-}
-
-.grid > .box.is-player {
-  display: none;
 }
 
 .box {
@@ -321,7 +313,6 @@
   z-index: 5;
   top: 10%;
   right: -4%;
-  display: none;
   padding: 3px 9px;
   border-radius: 999px;
   font-size: max(13px, 8cqi);
@@ -333,26 +324,38 @@
   transform: rotate(6deg);
 }
 
-.box.is-peeked:not(.is-opened):not(.is-revealed) .box-badge {
-  display: block;
+.box-badge:empty {
+  display: none;
+}
+
+/* Sona kalan kutu: oyuncunun ödülü */
+.box.is-opened.is-prize .box-body {
+  background: linear-gradient(color-mix(in srgb, var(--mint) 62%, #000) 0 16%, transparent 16%), var(--mint);
+}
+
+.box.is-opened.is-prize .box-body::before {
+  background: transparent;
+}
+
+.box.is-opened.is-prize .reveal-name {
+  color: var(--ink);
+}
+
+.box.is-prize .box-badge {
+  background: var(--sun);
 }
 
 /* Laptop ekranında tüm kutular tek bakışta görünsün */
 @media (min-width: 961px) {
   .grid {
-    max-width: max(420px, calc((100vh - 250px) * 1.23));
+    max-width: max(460px, calc((100vh - 250px) * 1.54));
     margin-inline: auto;
   }
 }
 
 @media (max-width: 600px) {
   .grid {
-    --cols: 3;
-    --gap: 18px;
-  }
-
-  .grid.is-picking {
-    --cols: 5;
-    --gap: 12px;
+    --cols: 4;
+    --gap: 14px;
   }
 }

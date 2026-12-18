@@ -40,9 +40,18 @@
 }
 
 .mine-box:empty {
+  display: grid;
+  place-items: center;
   aspect-ratio: 1 / 1.08;
   border: 2px dashed rgb(20 26 63 / 0.25);
   border-radius: 12px;
+}
+
+.mine-box:empty::after {
+  content: '?';
+  font-size: var(--fs-head);
+  font-weight: 800;
+  color: rgb(20 26 63 / 0.35);
 }
 
 .mine-box .box {

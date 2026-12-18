@@ -1,6 +1,6 @@
-// Kutu ızgarası ve oyuncunun kutusu. Yalnızca açılan kutuların içi görünür.
-import { PHASE, canOpen, contentItem, isPlayerBox, playerBox } from './game.js';
-import { element, byId } from './format.js';
+// Kutu ızgarası ve sağdaki "Senin kutun" alanı. Yalnızca açılan kutuların içi görünür.
+import { PHASE, canOpen, contentItem, prizeBox } from './game.js';
+import { element, formatMoney, byId } from './format.js';
 
 const WRAP_COUNT = 6;
 const MISSED_ITEM = { id: 'missed', emoji: '', name: 'Kaçan bonus' };
@@ -47,11 +47,6 @@ export function buildGrid(state) {
   slot.dataset.id = '';
 }
 
-function isClickable(state, box) {
-  if (state.phase === PHASE.PICK) return true;
-  return canOpen(state, box);
-}
-
 const isHiddenMiss = (state, box) => box.missed && !state.revealAll;
 const isShown = (state, box) => box.opened || state.revealAll;
 
@@ -69,9 +64,14 @@ function fillReveal(node, item) {
   reveal.replaceChildren(...nodes);
 }
 
-function fillBadge(node, box) {
-  const showPeek = box.peeked && !box.opened;
-  node.querySelector('.box-badge').textContent = showPeek ? `içinde ${box.content.gift.emoji}` : '';
+function isPeekVisible(state, box) {
+  if (box.opened || state.revealAll) return false;
+  return box.peeked;
+}
+
+function badgeText(state, box) {
+  if (box.id === state.prizeBoxId) return 'Senin';
+  return isPeekVisible(state, box) ? `içinde ${box.content.gift.emoji}` : '';
 }
 
 function boxLabel(state, box) {
@@ -82,46 +82,43 @@ function boxLabel(state, box) {
 
 function updateBox(state, box) {
   const button = byId('grid').querySelector(`[data-id="${box.id}"]`);
-  const clickable = isClickable(state, box);
-  button.classList.toggle('is-player', isPlayerBox(state, box));
   button.classList.toggle('is-opened', box.opened);
   button.classList.toggle('is-revealed', state.revealAll);
-  button.classList.toggle('is-peeked', box.peeked);
-  button.classList.toggle('is-bonus', box.content?.kind === 'bonus');
+  button.classList.toggle('is-bonus', box.content.kind === 'bonus');
   button.classList.toggle('is-missed', box.missed);
-  button.disabled = !clickable;
+  button.classList.toggle('is-prize', box.id === state.prizeBoxId);
+  button.disabled = !canOpen(state, box);
   button.setAttribute('aria-label', boxLabel(state, box));
   fillReveal(button, visibleItem(state, box));
-  fillBadge(button, box);
+  button.querySelector('.box-badge').textContent = badgeText(state, box);
 }
 
-function ensureMineBox(own) {
+function mineNote(state) {
+  const { result } = state;
+  if (!result) return 'Kutuları açtıkça sona kalan kutu senin olacak.';
+  if (result.type === 'deal') return `Kutu Ustası’yla ${formatMoney(result.amount)} karşılığında anlaştın.`;
+  return `Kutu #${state.prizeBoxId} sona kaldı, içinden ${result.gift.emoji} ${result.gift.name} çıktı.`;
+}
+
+function ensureMineBox(prize) {
   const slot = byId('mine-box');
-  if (slot.dataset.id === String(own.id)) return slot.firstElementChild;
-  slot.dataset.id = String(own.id);
-  slot.replaceChildren(createBoxElement(own, 'div'));
+  if (slot.dataset.id === String(prize.id)) return slot.firstElementChild;
+  slot.dataset.id = String(prize.id);
+  slot.replaceChildren(createBoxElement(prize, 'div'));
   return slot.firstElementChild;
 }
 
-function mineNote(state, own) {
-  if (!own) return 'Henüz bir kutu seçmedin.';
-  if (state.phase !== PHASE.END) return `Kutu #${own.id}. İçinde ne olduğunu oyun sonunda göreceksin.`;
-  const { gift } = own.content;
-  return `Kutu #${own.id} içinden ${gift.emoji} ${gift.name} çıktı.`;
-}
-
 function renderMine(state) {
-  const own = playerBox(state);
-  byId('mine-note').textContent = mineNote(state, own);
-  if (!own) return;
-  const node = ensureMineBox(own);
-  const ended = state.phase === PHASE.END;
-  node.classList.toggle('is-opened', ended);
-  fillReveal(node, ended ? contentItem(own.content) : null);
+  byId('mine-note').textContent = mineNote(state);
+  const prize = prizeBox(state);
+  if (!prize) return;
+  const node = ensureMineBox(prize);
+  node.classList.add('is-opened', 'is-prize');
+  fillReveal(node, contentItem(prize.content));
 }
 
 export function renderGrid(state) {
-  byId('grid').classList.toggle('is-picking', state.phase === PHASE.PICK);
+  byId('grid').classList.toggle('is-finished', state.phase === PHASE.END);
   state.boxes.forEach((box) => updateBox(state, box));
   renderMine(state);
 }
