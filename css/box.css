@@ -290,8 +290,12 @@
   background: linear-gradient(#141f4f 0 16%, transparent 16%), #1d2b66;
 }
 
-.box.is-missed .reveal-name {
+.box.is-opened.is-missed .reveal-name {
   color: var(--on-bg-soft);
+}
+
+.box.is-revealed.is-missed .reveal-name {
+  text-decoration: line-through;
 }
 
 /* Oyun sonunda isteğe bağlı açılan kutular */

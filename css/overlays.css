@@ -176,7 +176,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: clamp(10px, 3vw, 20px);
   margin-top: 26px;
 }
 
@@ -188,7 +188,7 @@
 }
 
 .final-choice .box {
-  width: 112px;
+  width: clamp(84px, 26vw, 112px);
   cursor: default;
 }
 
